@@ -44,4 +44,4 @@ node --test tests/engine.test.mjs tests/stream.test.mjs
 
 ## Status & License
 
-Actively maintained (`main` branch). No `LICENSE` file is currently included in the repository.
+Actively maintained (`main` branch). Licensed under the [MIT](LICENSE) license.
