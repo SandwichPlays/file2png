@@ -4,89 +4,269 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>File 2 PNG</title>
-    <meta name="description"
-        content="Losslessly convert any file into a PNG image and back. Private, offline, and secure.">
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="stylesheet" href="style.css">
-    <script src="lib/fflate.js"></script>
+    <title>file2png</title>
+    <meta name="description" content="Convert files to PNG and back.">
+    <link rel="icon" type="image/x-icon" href="icon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('f2p-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-
-    <nav class="navbar">
-        <div class="logo">
-            <img src="favicon.ico" alt="File 2 PNG Logo">
+    <div id="drag-overlay" class="drag-overlay" aria-hidden="true">
+        <div class="drag-overlay-box">
+            <span>Drop files to add</span>
         </div>
-        <div class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
-            <svg id="moon-icon" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2"
-                fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <svg id="sun-icon" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2"
-                fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-        </div>
-    </nav>
+    </div>
 
-    <main>
-        <div class="app-card">
-            <div class="container" id="main-container">
-                <div id="progress-container" class="progress-box" style="display: none;">
-                    <div class="progress-bar-container">
-                        <div id="progress-bar" class="progress-bar"></div>
+    <header class="topbar">
+        <div class="brand">
+            <img src="icon.ico" alt="" width="28" height="28" class="brand-icon">
+            <span class="brand-name">file2png</span>
+        </div>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle light/dark theme">
+            <svg id="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg id="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+        </button>
+    </header>
+
+    <main class="shell">
+        <div class="nav-row">
+            <nav class="tabs" role="tablist" aria-label="Mode">
+                <span class="seg-indicator" aria-hidden="true"></span>
+                <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="convert">Convert</button>
+                <button type="button" class="tab" role="tab" aria-selected="false" data-tab="hide">Hide</button>
+                <button type="button" class="tab" role="tab" aria-selected="false" data-tab="extract">Extract</button>
+            </nav>
+        </div>
+
+        <section id="options-drawer" class="options-drawer">
+            <div class="option-grid">
+                <div id="compression-option" class="option-item">
+                    <span class="option-label">Compression</span>
+                    <div class="seg" role="group" aria-label="Compression mode">
+                        <span class="seg-indicator" aria-hidden="true"></span>
+                        <button type="button" class="seg-btn active" data-compress="auto">Auto</button>
+                        <button type="button" class="seg-btn" data-compress="fast">Fast</button>
+                        <button type="button" class="seg-btn" data-compress="compact">Compact</button>
                     </div>
-                    <div id="progress-info" class="progress-info">0%</div>
                 </div>
 
-                <div id="results-container" class="results-box" style="display: none;">
-                    <button id="btn-download" class="btn-auto active" style="width: 100%; justify-content: center; margin-bottom: 10px;">
-                        <svg style="width:18px;height:18px;margin-right:8px" viewBox="0 0 24 24"><path fill="currentColor" d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" /></svg>
-                        Download <span id="download-name"></span>
-                    </button>
-                    <button id="btn-reset" class="btn-decode" style="width: 100%; border:1px solid var(--accent-soft); background:transparent; cursor: pointer; padding: 12px; border-radius: 8px; color: var(--text-main);" onclick="resetUI()">Reset</button>
+                <div class="option-item">
+                    <label class="option-label" for="opt-password">Password</label>
+                    <div class="pw-wrap">
+                        <input id="opt-password" class="input" type="password" placeholder="Optional" autocomplete="new-password">
+                        <button id="pw-toggle" class="btn btn-ghost btn-xs" type="button">Show</button>
+                    </div>
                 </div>
 
-                <div class="header">
-                    <h1>File 2 PNG</h1>
-                    <div class="subtitle">Turn ANY file into a PNG and back!</div>
-                    <div class="subtitle">Auto mode decodes if file has .f2p.png extension, otherwise encodes</div>
+                <div id="hide-only-options" class="option-row-full" hidden>
+                    <div class="option-item">
+                        <span class="option-label">Hide Method</span>
+                        <div class="seg" role="group" aria-label="Hide method">
+                            <span class="seg-indicator" aria-hidden="true"></span>
+                            <button type="button" class="seg-btn active" data-method="auto">Auto</button>
+                            <button type="button" class="seg-btn" data-method="stego">Stego LSB</button>
+                            <button type="button" class="seg-btn" data-method="chunk">Chunk</button>
+                        </div>
+                    </div>
+                    <div id="lsb-depth-option" class="option-item">
+                        <span class="option-label">LSB Depth</span>
+                        <div class="seg" role="group" aria-label="LSB depth">
+                            <span class="seg-indicator" aria-hidden="true"></span>
+                            <button type="button" class="seg-btn" data-bpc="1">1 bpc</button>
+                            <button type="button" class="seg-btn active" data-bpc="2">2 bpc</button>
+                            <button type="button" class="seg-btn" data-bpc="3">3 bpc</button>
+                            <button type="button" class="seg-btn" data-bpc="4">4 bpc</button>
+                        </div>
+                        <span class="option-hint">Bits per RGB channel (lower = invisible, higher = more capacity)</span>
+                    </div>
                 </div>
-
-                <div class="drop-zone" id="drop-zone" onclick="selectFile()">
-                    <div class="drop-hint" id="drop-hint">Click or drop a file</div>
-                    <div class="file-name" id="file-name">None selected</div>
-                </div>
-
-                <div class="actions">
-                    <button class="btn-auto" id="btn-auto" disabled onclick="execute('Auto')">Auto</button>
-                    <button class="btn-encode" id="btn-encode" disabled onclick="execute('Encode')">Encode</button>
-                    <button class="btn-decode" id="btn-decode" disabled onclick="execute('Decode')">Decode</button>
-                </div>
-                <input type="file" id="file-input" style="display: none;" onchange="handleFileSelect(event)">
             </div>
-        </div>
+        </section>
+
+        <section id="panel-convert" class="panel" role="tabpanel">
+            <div id="convert-drop" class="dropzone" tabindex="0" role="button" aria-label="Drop files to convert to PNG">
+                <input id="convert-input" type="file" multiple hidden>
+                <p class="drop-title">Drop files or click to browse</p>
+                <p class="drop-sub">Any file · paste with Ctrl+V</p>
+            </div>
+
+            <div id="convert-queue-box" class="queue-box" hidden>
+                <div class="toolbar">
+                    <span id="convert-count" class="mono muted">0 files</span>
+                    <div class="toolbar-actions">
+                        <button id="convert-run" type="button" class="btn btn-primary btn-sm">Convert All</button>
+                        <button id="convert-cancel" type="button" class="btn btn-danger btn-sm" hidden>Cancel</button>
+                        <button id="convert-save-all" type="button" class="btn btn-secondary btn-sm" disabled>Save All</button>
+                        <button id="convert-clear" type="button" class="btn btn-ghost btn-sm">Clear</button>
+                    </div>
+                </div>
+                <div id="convert-batch-progress" class="batch-progress" hidden>
+                    <div class="batch-progress-top mono">
+                        <span id="convert-batch-label">0 / 0 files</span>
+                        <span id="convert-batch-pct">0%</span>
+                    </div>
+                    <div class="track track-lg"><div id="convert-batch-fill" class="fill running"></div></div>
+                </div>
+                <ul id="convert-list" class="queue-list" aria-live="polite"></ul>
+                <div id="convert-summary" class="summary" hidden></div>
+            </div>
+        </section>
+
+        <section id="panel-hide" class="panel" role="tabpanel" hidden>
+            <div class="hide-slots">
+                <div id="carrier-drop" class="slot" tabindex="0" role="button" aria-label="Select carrier image">
+                    <input id="carrier-input" type="file" accept="image/*" hidden>
+                    <div class="slot-head">
+                        <span class="slot-label">1. Carrier Image</span>
+                        <button id="carrier-clear" type="button" class="btn btn-ghost btn-xs" hidden>Clear</button>
+                    </div>
+                    <div id="carrier-empty" class="slot-body">
+                        <p class="drop-title">Drop image or click to browse</p>
+                        <p class="drop-sub">PNG, JPG, WebP, AVIF, BMP</p>
+                    </div>
+                    <div id="carrier-filled" class="slot-filled" hidden>
+                        <img id="carrier-thumb" class="slot-thumb" alt="">
+                        <div class="slot-meta">
+                            <span id="carrier-name" class="slot-name"></span>
+                            <span id="carrier-dims" class="mono muted"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="secret-drop" class="slot" tabindex="0" role="button" aria-label="Select secret file to hide">
+                    <input id="secret-input" type="file" hidden>
+                    <div class="slot-head">
+                        <span class="slot-label">2. File to Hide</span>
+                        <button id="secret-clear" type="button" class="btn btn-ghost btn-xs" hidden>Clear</button>
+                    </div>
+                    <div id="secret-empty" class="slot-body">
+                        <p class="drop-title">Drop file or click to browse</p>
+                        <p class="drop-sub">Any file</p>
+                    </div>
+                    <div id="secret-filled" class="slot-filled" hidden>
+                        <div class="file-glyph mono">FILE</div>
+                        <div class="slot-meta">
+                            <span id="secret-name" class="slot-name"></span>
+                            <span id="secret-size" class="mono muted"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="capacity-box" class="capacity-box" hidden>
+                <div class="capacity-top">
+                    <span id="capacity-label" class="mono"></span>
+                    <span id="capacity-badge" class="badge"></span>
+                </div>
+                <div class="track"><div id="capacity-fill" class="fill"></div></div>
+            </div>
+
+            <div class="hide-action-row">
+                <button id="hide-run" type="button" class="btn btn-primary" disabled>Hide in PNG</button>
+                <button id="hide-cancel" type="button" class="btn btn-danger" hidden>Cancel</button>
+                <span id="hide-status" class="mono muted"></span>
+            </div>
+
+            <div id="hide-progress-box" class="batch-progress" hidden>
+                <div class="batch-progress-top mono">
+                    <span id="hide-progress-label">Processing...</span>
+                    <span id="hide-progress-pct">0%</span>
+                </div>
+                <div class="track track-lg"><div id="hide-progress-fill" class="fill running"></div></div>
+            </div>
+
+            <div id="hide-result" class="result-card" hidden>
+                <button id="hide-preview-btn" type="button" class="thumb-btn" title="Preview PNG">
+                    <img id="hide-result-thumb" alt="Hidden output PNG preview">
+                </button>
+                <div class="result-info">
+                    <div class="row-top">
+                        <span id="hide-result-name" class="item-name"></span>
+                        <span id="hide-result-method" class="badge"></span>
+                        <span id="hide-result-enc" class="badge" hidden>AES-256</span>
+                    </div>
+                    <div id="hide-result-meta" class="mono muted small"></div>
+                </div>
+                <button id="hide-save" type="button" class="btn btn-primary btn-sm">Save PNG</button>
+            </div>
+        </section>
+
+        <section id="panel-extract" class="panel" role="tabpanel" hidden>
+            <div id="extract-drop" class="dropzone" tabindex="0" role="button" aria-label="Drop PNGs to extract">
+                <input id="extract-input" type="file" accept="image/png,.png" multiple hidden>
+                <p class="drop-title">Drop PNG files or click to browse</p>
+            </div>
+
+            <div id="extract-queue-box" class="queue-box" hidden>
+                <div class="toolbar">
+                    <span id="extract-count" class="mono muted">0 files</span>
+                    <div class="toolbar-actions">
+                        <button id="extract-run" type="button" class="btn btn-primary btn-sm">Extract All</button>
+                        <button id="extract-cancel" type="button" class="btn btn-danger btn-sm" hidden>Cancel</button>
+                        <button id="extract-save-all" type="button" class="btn btn-secondary btn-sm" disabled>Save All</button>
+                        <button id="extract-clear" type="button" class="btn btn-ghost btn-sm">Clear</button>
+                    </div>
+                </div>
+                <div id="extract-batch-progress" class="batch-progress" hidden>
+                    <div class="batch-progress-top mono">
+                        <span id="extract-batch-label">0 / 0 files</span>
+                        <span id="extract-batch-pct">0%</span>
+                    </div>
+                    <div class="track track-lg"><div id="extract-batch-fill" class="fill running"></div></div>
+                </div>
+                <ul id="extract-list" class="queue-list" aria-live="polite"></ul>
+                <div id="extract-summary" class="summary" hidden></div>
+            </div>
+        </section>
     </main>
 
-    <footer class="footer">
-        <p>Files are processed directly in your browser btw!</p>
-        <div class="footer-links">
-            <a href="https://github.com/SandwichPlays/file2png" class="footer-link"> -> GitHub Page <- </a>
+    <dialog id="preview-dialog" class="dialog">
+        <div class="dialog-head">
+            <span id="preview-title" class="item-name">Preview</span>
+            <button id="preview-close" type="button" class="btn btn-ghost btn-xs">Close</button>
         </div>
-    </footer>
+        <div class="dialog-body">
+            <img id="preview-img" class="preview-img" alt="PNG preview">
+            <div class="meta-table mono">
+                <div class="meta-row"><span class="muted">Dimensions</span><span id="preview-dims">-</span></div>
+                <div class="meta-row"><span class="muted">Size</span><span id="preview-size">-</span></div>
+                <div class="meta-row meta-col">
+                    <span class="muted">Integrity hash</span>
+                    <div class="hash-row">
+                        <code id="preview-hash" class="hash-code">-</code>
+                        <button id="preview-copy" type="button" class="btn btn-secondary btn-xs">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-foot">
+            <button id="preview-save" type="button" class="btn btn-primary btn-sm">Save PNG</button>
+        </div>
+    </dialog>
 
-    <div class="toast" id="toast">Ready</div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js"></script>
+    <script type="module" src="src/ui/app.js"></script>
 </body>
 
 </html>
